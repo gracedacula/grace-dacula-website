@@ -182,9 +182,6 @@
 
 <script src="assets/js/main.js"></script>
 <script>
-  const YT_HANDLE = 'GraceBaptistDacula';
-  const YT_CHANNEL_ID = 'UCJoJOLxLC_5LtJ1MSISZhig';
-
   function formatDate(ts) {
     const d = new Date(ts);
     return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
@@ -226,44 +223,13 @@
       .finally(() => clearTimeout(timer));
   }
 
-  // Race multiple CORS proxies — whichever responds first wins
-  function fetchViaProxy(targetUrl) {
-    return Promise.any([
-      fetchWithTimeout(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, 9000)
-        .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-        .then(d => { if (!d.contents) throw new Error('empty'); return d.contents; }),
-      fetchWithTimeout(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, 9000)
-        .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
-        .then(t => { if (!t) throw new Error('empty'); return t; }),
-      fetchWithTimeout(`https://corsproxy.io/?${encodeURIComponent(targetUrl)}`, 9000)
-        .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
-        .then(t => { if (!t) throw new Error('empty'); return t; }),
-      fetchWithTimeout(`https://thingproxy.freeboard.io/fetch/${targetUrl}`, 9000)
-        .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
-        .then(t => { if (!t) throw new Error('empty'); return t; })
-    ]);
-  }
-
   async function fetchVideos(limit) {
-    // Fetch the RSS feed directly using the known channel ID.
-    // (We used to scrape the @handle channel page first to "discover" the ID,
-    // but that page is JS-heavy and often served differently to proxy IPs,
-    // which was the main reason this was silently failing. The RSS feed is
-    // plain XML and far more reliable to fetch through a CORS proxy.)
-    const xml = await fetchViaProxy(
-      `https://www.youtube.com/feeds/videos.xml?channel_id=${YT_CHANNEL_ID}`
-    );
-
-    const doc = new DOMParser().parseFromString(xml, 'text/xml');
-    return Array.from(doc.querySelectorAll('entry')).slice(0, limit).map(e => {
-      const idText = e.querySelector('id')?.textContent || '';
-      const videoId = idText.includes('yt:video:') ? idText.split('yt:video:')[1] : idText.split(':').pop();
-      return {
-        videoId,
-        title: e.querySelector('title')?.textContent || 'Untitled',
-        pubDate: new Date(e.querySelector('published')?.textContent || '').getTime() || Date.now()
-      };
-    }).filter(v => v.videoId);
+    // Same-origin feed from the site Worker. Avoids public CORS proxies.
+    const res = await fetchWithTimeout(`/api/sermons?limit=${limit}`, 9000);
+    if (!res.ok) throw new Error(res.status);
+    const videos = await res.json();
+    if (!Array.isArray(videos)) throw new Error('bad response');
+    return videos.filter(v => v && v.videoId);
   }
 
   async function loadSermons() {
