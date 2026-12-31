@@ -1,12 +1,17 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "grace-dacula-website",
+  // Worker script that serves /api/sermons. Other pages stay static files.
+  "main": "worker.js",
   "compatibility_date": "2026-05-25",
   "observability": {
     "enabled": true
   },
   "assets": {
-    "directory": "grace-baptist-dacula"
+    "directory": "grace-baptist-dacula",
+    "binding": "ASSETS",
+    // Send /api/* to the Worker first. All other URLs keep the current static-site behavior.
+    "run_worker_first": ["/api/*"]
   },
   "compatibility_flags": [
     "nodejs_compat"
