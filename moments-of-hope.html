@@ -431,9 +431,10 @@
 
 <script src="assets/js/main.js"></script>
 <script>
-  const RSS_URL = 'https://feeds.buzzsprout.com/2620344.rss';
+  // Same-origin feed from the site Worker. The Worker fetches Buzzsprout
+  // and caches the episode list for a few minutes.
+  const PODCAST_API = '/api/podcast';
   const CACHE_KEY = 'moh_episodes_cache';
-  const CACHE_TTL = 10 * 60 * 1000; // 10 minutes
 
   function formatDate(dateStr) {
     if (!dateStr) return '';
@@ -501,50 +502,20 @@
       </div>`;
   }
 
-  // Try fetching with a timeout; returns raw text or throws
-  async function tryFetch(url, timeoutMs = 8000) {
-    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), cache: 'no-store' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.text();
-  }
-
-  // Extract XML string from proxy response (may be JSON wrapper or raw XML)
-  function extractXML(text) {
-    const t = text.trim();
-    if (t.startsWith('{')) {
-      const json = JSON.parse(t);
-      return json.contents || json.data || '';
-    }
-    return t;
-  }
-
+  // Ask this website for the podcast feed. A timeout keeps a hung request
+  // from leaving the page on "Loading episodes…" forever.
   async function fetchRSS() {
-    // Append a timestamp so each proxy treats this as a unique URL and
-    // cannot serve a stale cached response from a previous fetch.
-    const freshURL = `${RSS_URL}?_t=${Date.now()}`;
-    const encoded  = encodeURIComponent(freshURL);
-
-    const sources = [
-      // Direct fetch — Buzzsprout supports CORS on RSS feeds
-      { url: RSS_URL, direct: true },
-      // Proxy fallbacks (timestamp in URL busts their server-side cache)
-      { url: `https://corsproxy.io/?url=${encoded}` },
-      { url: `https://api.allorigins.win/get?url=${encoded}` },
-      { url: `https://api.codetabs.com/v1/proxy?quest=${encoded}` },
-      { url: `https://thingproxy.freeboard.io/fetch/${freshURL}` },
-    ];
-
-    for (const src of sources) {
-      try {
-        const raw = await tryFetch(src.url, 7000);
-        const xml = src.direct ? raw : extractXML(raw);
-        if (!xml || !xml.includes('<item>')) continue; // sanity check
-        // Cache success
-        try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), xml })); } catch {}
-        return xml;
-      } catch { /* try next source */ }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 9000);
+    try {
+      const res = await fetch(PODCAST_API, { signal: controller.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const xml = await res.text();
+      if (!xml) throw new Error('Empty feed');
+      return xml;
+    } finally {
+      clearTimeout(timer);
     }
-    throw new Error('All sources failed');
   }
 
   function parseRSS(xmlStr) {
