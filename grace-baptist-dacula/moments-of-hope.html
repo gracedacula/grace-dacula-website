@@ -160,7 +160,7 @@
     display: grid;
     grid-template-columns: 64px 1fr auto;
     gap: 20px;
-    align-items: center;
+    align-items: start;
     padding: 22px 0;
     border-bottom: 1px solid rgba(0,0,0,0.06);
     transition: background 0.2s ease;
@@ -173,8 +173,9 @@
     color: var(--sand);
     text-align: center;
     line-height: 1;
+    padding-top: 6px;
   }
-  .episode-info { display: flex; flex-direction: column; gap: 5px; }
+  .episode-info { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
   .episode-date {
     font-family: var(--font-head);
     font-size: 11px;
@@ -190,6 +191,45 @@
     color: var(--near-black);
     line-height: 1.2;
   }
+  .episode-desc-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .episode-desc {
+    font-family: var(--font-body);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.55;
+    color: var(--stone);
+    text-transform: none;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+  }
+  .episode-desc.clamped {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+  .episode-desc-toggle {
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sage);
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    text-transform: none;
+    letter-spacing: 0;
+    line-height: 1.4;
+  }
+  .episode-desc-toggle:hover { color: #677a6b; }
+  .episode-desc-toggle[hidden] { display: none; }
   .episode-duration {
     font-size: 13px;
     color: var(--stone);
@@ -273,7 +313,8 @@
       grid-template-columns: 40px 1fr auto;
       gap: 14px;
     }
-    .episode-num { font-size: 20px; }
+    .episode-num { font-size: 20px; padding-top: 4px; }
+    .episode-desc { font-size: 15px; }
   }
 </style>
 </head>
@@ -480,14 +521,58 @@
     }
   }
 
+  function escapeHtml(text) {
+    return String(text)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // Turn feed HTML into plain text. DOMParser does not run scripts, and
+  // textContent drops tags while decoding entities such as &quot; and &apos;.
+  function htmlToPlainText(html) {
+    if (!html) return '';
+    const parsed = new DOMParser().parseFromString(String(html), 'text/html');
+    parsed.querySelectorAll('script, style, noscript, iframe, object, embed').forEach((el) => el.remove());
+    return (parsed.body.textContent || '')
+      .replace(/\u00a0/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function usefulDescription(description, title) {
+    if (!description) return '';
+    const normalize = (value) => value.replace(/\s+/g, ' ').trim().toLowerCase();
+    // Older Buzzsprout items repeat the episode title as the description.
+    if (normalize(description) === normalize(title)) return '';
+    return description;
+  }
+
+  function descriptionMarkup(description, index) {
+    if (!description) return '';
+    return `
+          <div class="episode-desc-wrap">
+            <p class="episode-desc clamped" id="desc-${index}">${escapeHtml(description)}</p>
+            <button type="button" class="episode-desc-toggle" id="descbtn-${index}" hidden aria-expanded="false" aria-controls="desc-${index}">More</button>
+          </div>`;
+  }
+
   function buildEpisodeItem(ep, index) {
+    const title = escapeHtml(ep.title);
+    const date = escapeHtml(formatDate(ep.pubDate));
+    const duration = ep.duration ? escapeHtml(formatDuration(ep.duration)) : '';
+    const episodeNum = escapeHtml(ep.episodeNum || (index + 1));
+    const audioUrl = escapeHtml(ep.audioUrl);
     return `
       <div class="episode-item">
-        <div class="episode-num">${ep.episodeNum || (index + 1)}</div>
+        <div class="episode-num">${episodeNum}</div>
         <div class="episode-info">
-          <span class="episode-date">${formatDate(ep.pubDate)}</span>
-          <h3 class="episode-title">${ep.title}</h3>
-          ${ep.duration ? `<span class="episode-duration">${formatDuration(ep.duration)}</span>` : ''}
+          <span class="episode-date">${date}</span>
+          <h3 class="episode-title">${title}</h3>
+          ${descriptionMarkup(ep.description, index)}
+          ${duration ? `<span class="episode-duration">${duration}</span>` : ''}
         </div>
         ${ep.audioUrl ? `
           <button class="episode-play-btn" id="playbtn-${index}" onclick="togglePlayer(${index})" title="Play episode">
@@ -495,11 +580,52 @@
           </button>
           <div class="episode-player" id="player-${index}" data-id="${index}">
             <audio controls preload="none" style="width:100%;">
-              <source src="${ep.audioUrl}" type="audio/mpeg" />
+              <source src="${audioUrl}" type="audio/mpeg" />
             </audio>
           </div>
         ` : ''}
       </div>`;
+  }
+
+  function setupDescriptionToggles() {
+    document.querySelectorAll('.episode-desc-wrap').forEach((wrap) => {
+      const desc = wrap.querySelector('.episode-desc');
+      const btn = wrap.querySelector('.episode-desc-toggle');
+      if (!desc || !btn) return;
+
+      const wasExpanded = btn.getAttribute('aria-expanded') === 'true';
+      desc.classList.add('clamped');
+      const needsToggle = desc.scrollHeight > desc.clientHeight + 1;
+      if (!needsToggle) {
+        desc.classList.remove('clamped');
+        btn.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+        btn.textContent = 'More';
+        return;
+      }
+
+      btn.hidden = false;
+      if (wasExpanded) {
+        desc.classList.remove('clamped');
+        btn.textContent = 'Less';
+        btn.setAttribute('aria-expanded', 'true');
+      } else {
+        btn.textContent = 'More';
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  function bindDescriptionToggles() {
+    document.querySelectorAll('.episode-desc-toggle').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const desc = document.getElementById(btn.getAttribute('aria-controls'));
+        if (!desc) return;
+        const expanded = desc.classList.toggle('clamped') === false;
+        btn.textContent = expanded ? 'Less' : 'More';
+        btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      });
+    });
   }
 
   // Ask this website for the podcast feed. A timeout keeps a hung request
@@ -518,17 +644,27 @@
     }
   }
 
+  function itemDescription(item) {
+    const contentEncoded = item.getElementsByTagNameNS('http://purl.org/rss/1.0/modules/content/', 'encoded')[0]?.textContent || '';
+    const description = item.querySelector('description')?.textContent || '';
+    const itunesSummary = item.getElementsByTagNameNS('http://www.itunes.com/dtds/podcast-1.0.dtd', 'summary')[0]?.textContent || '';
+    // Prefer the full show notes. itunes:summary is often truncated.
+    return htmlToPlainText(description || contentEncoded || itunesSummary);
+  }
+
   function parseRSS(xmlStr) {
     const doc = new DOMParser().parseFromString(xmlStr, 'text/xml');
-    return Array.from(doc.querySelectorAll('item')).map((item, i) => {
+    return Array.from(doc.querySelectorAll('item')).map((item) => {
       const enclosure = item.querySelector('enclosure');
       const ns = (tag) => item.getElementsByTagNameNS('http://www.itunes.com/dtds/podcast-1.0.dtd', tag)[0]?.textContent?.trim() || '';
+      const title = item.querySelector('title')?.textContent?.trim() || 'Untitled';
       return {
-        title: item.querySelector('title')?.textContent?.trim() || 'Untitled',
+        title,
         pubDate: item.querySelector('pubDate')?.textContent?.trim() || '',
         audioUrl: enclosure?.getAttribute('url') || '',
         duration: ns('duration'),
-        episodeNum: ns('episode') || item.querySelector('episode')?.textContent?.trim() || ''
+        episodeNum: ns('episode') || item.querySelector('episode')?.textContent?.trim() || '',
+        description: usefulDescription(itemDescription(item), title)
       };
     });
   }
@@ -584,6 +720,13 @@
 
       countEl.textContent = `${episodes.length} episode${episodes.length !== 1 ? 's' : ''}`;
       list.innerHTML = episodes.map((ep, i) => buildEpisodeItem(ep, i)).join('');
+      bindDescriptionToggles();
+      const refreshClamps = () => setupDescriptionToggles();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(refreshClamps);
+      } else {
+        refreshClamps();
+      }
 
       list.querySelectorAll('.episode-item').forEach((el, i) => {
         el.style.opacity = '0';
@@ -599,6 +742,10 @@
     try { sessionStorage.removeItem(CACHE_KEY); } catch {}
     loadEpisodes();
   }
+
+  window.addEventListener('resize', () => {
+    if (document.querySelector('.episode-desc-wrap')) setupDescriptionToggles();
+  });
 
   // Always start fresh — don't serve stale cached episode lists
   try { sessionStorage.removeItem(CACHE_KEY); } catch {}
