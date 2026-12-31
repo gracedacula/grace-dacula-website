@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "grace-dacula-website",
-  // Worker script that serves /api/sermons and /api/podcast. Other pages stay static files.
+  // Worker script that serves /api/sermons, /api/podcast, and /api/events. Other pages stay static files.
   "main": "worker.js",
   "compatibility_date": "2026-05-25",
   "observability": {

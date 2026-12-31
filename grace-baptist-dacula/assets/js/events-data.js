@@ -1,104 +1,29 @@
 // ─────────────────────────────────────────────────────────────
 //  GRACE BAPTIST DACULA — EVENTS DATA
 //
-//  Add, edit, or remove events here.
-//  Each event has these fields:
+//  The church calendar lives in assets/data/events.json so the
+//  website and the mobile app can read the same list.
+//  The Worker also serves that file at /api/events.
 //
-//    title   — the event name (required)
-//    date    — date in YYYY-MM-DD format (required)
-//    start   — start time, e.g. "7:00 PM" (optional)
-//    end     — end time, e.g. "8:45 PM" (optional)
-//    zoom    — Zoom link if it's an online event (optional)
-//    location — physical address or room name if in-person (optional)
-//    note    — a short extra line shown on the card, e.g. "Bring your Bible" (optional)
-//
-//  To add a recurring event (like weekly prayer), just copy/paste
-//  the same entry and change the date each time.
-//
-//  IMPORTANT: Keep dates in order from soonest to furthest out.
-//             Past events are hidden automatically.
+//  recurring  — weekly gatherings (Sunday Worship, Wednesday Bible Study)
+//  special    — dated events. Add objects with:
+//                 title, date (YYYY-MM-DD), start, end, location, note, joinUrl
+//  specialNote — shown when there are no special events
 // ─────────────────────────────────────────────────────────────
 
-const GRACE_EVENTS = [
-
-  // ── Prayer Meetings ──────────────────────────────────────
-  {
-    title:    "Grace Prayer Meeting",
-    date:     "2026-05-27",
-    start:    "7:00 PM",
-    end:      "8:45 PM",
-    zoom:     "https://us05web.zoom.us/j/87958252028"
-  },
-  {
-    title:    "Grace Prayer Meeting",
-    date:     "2026-06-03",
-    start:    "7:00 PM",
-    end:      "8:45 PM",
-    zoom:     "https://us05web.zoom.us/j/87958252028"
-  },
-  {
-    title:    "Grace Prayer Meeting",
-    date:     "2026-06-10",
-    start:    "7:00 PM",
-    end:      "8:45 PM",
-    zoom:     "https://us05web.zoom.us/j/87958252028"
-  },
-  {
-    title:    "Grace Prayer Meeting",
-    date:     "2026-06-17",
-    start:    "7:00 PM",
-    end:      "8:45 PM",
-    zoom:     "https://us05web.zoom.us/j/87958252028"
-  },
-  {
-    title:    "Grace Prayer Meeting",
-    date:     "2026-06-24",
-    start:    "7:00 PM",
-    end:      "8:45 PM",
-    zoom:     "https://us05web.zoom.us/j/87958252028"
-  },
-  {
-    title:    "Grace Prayer Meeting",
-    date:     "2026-07-01",
-    start:    "7:00 PM",
-    end:      "8:45 PM",
-    zoom:     "https://us05web.zoom.us/j/87958252028"
-  },
-  {
-    title:    "Grace Prayer Meeting",
-    date:     "2026-07-08",
-    start:    "7:00 PM",
-    end:      "8:45 PM",
-    zoom:     "https://us05web.zoom.us/j/87958252028"
-  },
-  {
-    title:    "Grace Prayer Meeting",
-    date:     "2026-07-15",
-    start:    "7:00 PM",
-    end:      "8:45 PM",
-    zoom:     "https://us05web.zoom.us/j/87958252028"
-  },
-  {
-    title:    "Grace Prayer Meeting",
-    date:     "2026-07-22",
-    start:    "7:00 PM",
-    end:      "8:45 PM",
-    zoom:     "https://us05web.zoom.us/j/87958252028"
-  },
-  {
-    title:    "Grace Prayer Meeting",
-    date:     "2026-07-29",
-    start:    "7:00 PM",
-    end:      "8:45 PM",
-    zoom:     "https://us05web.zoom.us/j/87958252028"
-  },
-
-  // ── Add new events below ─────────────────────────────────
-  // {
-  //   title:    "Summer Cookout",
-  //   date:     "2026-07-04",
-  //   start:    "12:00 PM",
-  //   location: "2980 Old Peachtree Rd NE, Dacula, GA"
-  // },
-
-];
+async function loadGraceEvents() {
+  const sources = ["/api/events", "assets/data/events.json"];
+  for (const url of sources) {
+    try {
+      const res = await fetch(url, { headers: { Accept: "application/json" } });
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (data && (Array.isArray(data.recurring) || Array.isArray(data.special))) {
+        return data;
+      }
+    } catch (_) {
+      // Try the next source. Local preview may not have /api/events.
+    }
+  }
+  return { recurring: [], special: [], specialNote: "Special events will be posted here" };
+}

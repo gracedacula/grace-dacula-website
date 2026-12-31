@@ -1,0 +1,26 @@
+{
+  "recurring": [
+    {
+      "id": "sunday-worship",
+      "title": "Sunday Worship",
+      "weekday": "Sunday",
+      "start": "10:30 AM",
+      "location": "2980 Old Peachtree Rd NE, Dacula, GA 30019",
+      "note": "Children's Worship during the service",
+      "format": "in-person"
+    },
+    {
+      "id": "wednesday-bible-study",
+      "title": "Wednesday Bible Study",
+      "weekday": "Wednesday",
+      "start": "7:00 PM",
+      "location": "Zoom",
+      "note": "Wednesday evening Zoom Bible study",
+      "format": "online",
+      "joinUrl": "mailto:info@gracebaptistdacula.com?subject=Zoom%20Link%20Request&body=Hi%2C%20I%27d%20love%20to%20join%20the%20Wednesday%20Bible%20Study%20on%20Zoom.%20Could%20you%20send%20me%20the%20link%3F%20Thank%20you!",
+      "joinLabel": "Get Zoom Link"
+    }
+  ],
+  "special": [],
+  "specialNote": "Special events will be posted here"
+}
