@@ -1,7 +1,8 @@
-// Sermon and podcast feeds for gracebaptistdacula.com.
+// Sermon, podcast, and events feeds for gracebaptistdacula.com.
 // The Sermons page and the home page ask this Worker for recent YouTube videos
 // at /api/sermons. The Moments of Hope page asks for the Buzzsprout podcast
-// feed at /api/podcast. Every other URL is served from the existing static site.
+// feed at /api/podcast. The Events page and the mobile app read the church
+// calendar at /api/events. Every other URL is served from the existing static site.
 
 const CHANNEL_ID = "UCJoJOLxLC_5LtJ1MSISZhig";
 const RSS_URL = `https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL_ID}`;
@@ -27,6 +28,10 @@ export default {
 
     if (url.pathname === "/api/podcast" || url.pathname === "/api/podcast/") {
       return handlePodcast(request, ctx);
+    }
+
+    if (url.pathname === "/api/events" || url.pathname === "/api/events/") {
+      return handleEvents(request, env);
     }
 
     if (url.pathname.startsWith("/api/")) {
@@ -59,6 +64,30 @@ async function handleSermons(request, ctx) {
   } catch (err) {
     return jsonResponse({ error: "Could not load sermons" }, 502);
   }
+}
+
+async function handleEvents(request, env) {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return jsonResponse({ error: "Method not allowed" }, 405);
+  }
+
+  const assetUrl = new URL("/assets/data/events.json", request.url);
+  const assetResponse = await env.ASSETS.fetch(assetUrl);
+  if (!assetResponse.ok) {
+    return jsonResponse({ error: "Could not load events" }, 502);
+  }
+
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "public, max-age=60",
+    "Access-Control-Allow-Origin": "*",
+  };
+
+  if (request.method === "HEAD") {
+    return new Response(null, { status: 200, headers });
+  }
+
+  return new Response(await assetResponse.text(), { status: 200, headers });
 }
 
 async function handlePodcast(request, ctx) {
