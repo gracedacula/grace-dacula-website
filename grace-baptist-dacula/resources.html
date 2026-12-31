@@ -109,6 +109,26 @@
     transition: gap 0.2s ease;
   }
   .resource-card:hover .resource-card-link { gap: 10px; }
+  .resource-card-playlist {
+    cursor: default;
+  }
+  .resource-card-playlist:hover {
+    transform: none;
+    box-shadow: none;
+  }
+  .resource-card-playlist:hover .resource-card-art img {
+    transform: none;
+  }
+  .resource-card-links {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+  }
+  .resource-card-links .resource-card-link {
+    margin-top: 0;
+  }
+  .resource-card-links .resource-card-link:hover { gap: 10px; }
 
   /* Coming soon card — non-clickable */
   .resource-card-static {
@@ -161,6 +181,22 @@
   .playlist-player-copy .body-text {
     max-width: 420px;
   }
+  .playlist-player-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .playlist-player-actions .btn-apple {
+    background: transparent;
+    color: var(--sage);
+    border: 2px solid var(--sage);
+  }
+  .playlist-player-actions .btn-apple:hover {
+    background: var(--sage);
+    color: var(--white);
+    transform: translateY(-1px);
+  }
   .playlist-player-embed {
     width: 100%;
     min-width: 0;
@@ -189,6 +225,19 @@
     .resources-grid { grid-template-columns: 1fr; }
     .resources-section { padding: 72px 0 88px; }
     .playlist-player-embed iframe { height: 152px; }
+    .resource-card-links {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .playlist-player-actions {
+      flex-direction: column;
+      align-items: stretch;
+      width: 100%;
+    }
+    .playlist-player-actions .btn {
+      justify-content: center;
+    }
   }
 </style>
 </head>
@@ -290,22 +339,30 @@
       </div>
 
       <!-- Grace Worship Playlist Card -->
-      <a href="https://open.spotify.com/playlist/7F0Z3rdHPDy4o5DeX9Zv58" target="_blank" rel="noopener" class="resource-card reveal in">
+      <div class="resource-card resource-card-playlist reveal in">
         <div class="resource-card-art">
           <img src="assets/images/worship_playlist_cover.png" alt="Grace Worship Playlist" />
         </div>
         <div class="resource-card-body">
           <span class="resource-card-type">Playlist</span>
           <h2 class="resource-card-title">Grace Worship Playlist</h2>
-          <p class="resource-card-sub">A curated Spotify playlist of worship favorites from our church family.</p>
-          <span class="resource-card-link">
-            Listen on Spotify
-            <svg width="14" height="14" fill="none" viewBox="0 0 24 24">
-              <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </span>
+          <p class="resource-card-sub">The same playlist of worship favorites from our church family, on Spotify and Apple Music.</p>
+          <div class="resource-card-links">
+            <a href="https://open.spotify.com/playlist/7F0Z3rdHPDy4o5DeX9Zv58" target="_blank" rel="noopener" class="resource-card-link">
+              Listen on Spotify
+              <svg width="14" height="14" fill="none" viewBox="0 0 24 24">
+                <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </a>
+            <a href="https://music.apple.com/us/playlist/pre-service-2026/pl.u-V9D71mpU6KemWD" target="_blank" rel="noopener" class="resource-card-link">
+              Listen on Apple Music
+              <svg width="14" height="14" fill="none" viewBox="0 0 24 24">
+                <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </a>
+          </div>
         </div>
-      </a>
+      </div>
 
     </div>
 
@@ -313,8 +370,11 @@
       <div class="playlist-player-copy">
         <p class="label">Church Family Playlist</p>
         <h2 class="section-title">Grace Dacula<br/><span>Church Family</span></h2>
-        <p class="body-text">Songs we love as the Grace Baptist Church of Dacula family. Play a few here, or open the full playlist on Spotify.</p>
-        <a href="https://open.spotify.com/playlist/7F0Z3rdHPDy4o5DeX9Zv58" target="_blank" rel="noopener" class="btn btn-dark" style="background:var(--sage);margin-top:8px;">Listen on Spotify →</a>
+        <p class="body-text">Songs we love as the Grace Baptist Church of Dacula family. The same playlist is on Spotify and Apple Music. Play a few here, or open it in the app you use.</p>
+        <div class="playlist-player-actions">
+          <a href="https://open.spotify.com/playlist/7F0Z3rdHPDy4o5DeX9Zv58" target="_blank" rel="noopener" class="btn btn-dark" style="background:var(--sage);">Listen on Spotify →</a>
+          <a href="https://music.apple.com/us/playlist/pre-service-2026/pl.u-V9D71mpU6KemWD" target="_blank" rel="noopener" class="btn btn-apple">Listen on Apple Music →</a>
+        </div>
       </div>
       <div class="playlist-player-embed">
         <iframe
