@@ -1,6 +1,7 @@
-// Sermon feed for gracebaptistdacula.com.
+// Sermon and podcast feeds for gracebaptistdacula.com.
 // The Sermons page and the home page ask this Worker for recent YouTube videos
-// at /api/sermons. Every other URL is served from the existing static site.
+// at /api/sermons. The Moments of Hope page asks for the Buzzsprout podcast
+// feed at /api/podcast. Every other URL is served from the existing static site.
 
 const CHANNEL_ID = "UCJoJOLxLC_5LtJ1MSISZhig";
 const RSS_URL = `https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL_ID}`;
@@ -9,12 +10,23 @@ const DEFAULT_LIMIT = 9;
 const MAX_LIMIT = 20;
 const FEED_CACHE_KEY = "https://grace-dacula-website.internal/sermons-feed";
 
+// Buzzsprout feed for Moments of Hope. The public address
+// feeds.buzzsprout.com/2620344.rss redirects here. Fetching from this Worker
+// avoids the browser CORS check that currently fails on that redirect.
+const PODCAST_RSS_URL = "https://rss.buzzsprout.com/2620344.rss";
+const PODCAST_CACHE_SECONDS = 8 * 60;
+const PODCAST_CACHE_KEY = "https://grace-dacula-website.internal/podcast-feed";
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     if (url.pathname === "/api/sermons" || url.pathname === "/api/sermons/") {
       return handleSermons(request, ctx);
+    }
+
+    if (url.pathname === "/api/podcast" || url.pathname === "/api/podcast/") {
+      return handlePodcast(request, ctx);
     }
 
     if (url.pathname.startsWith("/api/")) {
@@ -49,6 +61,28 @@ async function handleSermons(request, ctx) {
   }
 }
 
+async function handlePodcast(request, ctx) {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return jsonResponse({ error: "Method not allowed" }, 405);
+  }
+
+  try {
+    const xml = await getPodcastFeed(ctx);
+    const headers = {
+      "Content-Type": "application/rss+xml; charset=utf-8",
+      "Cache-Control": `public, max-age=${PODCAST_CACHE_SECONDS}`,
+    };
+
+    if (request.method === "HEAD") {
+      return new Response(null, { status: 200, headers });
+    }
+
+    return new Response(xml, { status: 200, headers });
+  } catch (err) {
+    return jsonResponse({ error: "Could not load episodes" }, 502);
+  }
+}
+
 function parseLimit(url) {
   const raw = url.searchParams.get("limit");
   if (raw == null || raw === "") return DEFAULT_LIMIT;
@@ -78,6 +112,31 @@ async function getVideos(ctx) {
   });
   ctx.waitUntil(cache.put(FEED_CACHE_KEY, cachedResponse));
   return videos;
+}
+
+async function getPodcastFeed(ctx) {
+  const cache = caches.default;
+  const cached = await cache.match(PODCAST_CACHE_KEY);
+  if (cached) return cached.text();
+
+  const res = await fetch(PODCAST_RSS_URL, {
+    headers: { Accept: "application/rss+xml, application/xml, text/xml" },
+  });
+  if (!res.ok) throw new Error(`Buzzsprout RSS ${res.status}`);
+
+  const xml = await res.text();
+  if (!xml.includes("<rss") && !xml.includes("<item")) {
+    throw new Error("Buzzsprout response was not an RSS feed");
+  }
+
+  const cachedResponse = new Response(xml, {
+    headers: {
+      "Content-Type": "application/rss+xml; charset=utf-8",
+      "Cache-Control": `public, max-age=${PODCAST_CACHE_SECONDS}`,
+    },
+  });
+  ctx.waitUntil(cache.put(PODCAST_CACHE_KEY, cachedResponse));
+  return xml;
 }
 
 function parseFeed(xml) {
