@@ -672,6 +672,7 @@ a  { text-decoration: none; color: inherit; }
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--near-black);
+  margin: 0;
 }
 
 /* ──────────────────────────────────────────

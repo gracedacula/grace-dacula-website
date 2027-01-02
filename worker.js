@@ -34,6 +34,18 @@ export default {
       return handleEvents(request, env);
     }
 
+    if (url.pathname === "/sitemap.xml") {
+      return serveStaticAsset(request, env, "/sitemap.xml", "application/xml; charset=utf-8");
+    }
+
+    if (url.pathname === "/robots.txt") {
+      return serveStaticAsset(request, env, "/robots.txt", "text/plain; charset=utf-8");
+    }
+
+    if (url.pathname === "/events" || url.pathname === "/events/" || url.pathname === "/events.html") {
+      return serveEventsPage(request, env);
+    }
+
     if (url.pathname.startsWith("/api/")) {
       return new Response("Not found", { status: 404 });
     }
@@ -64,6 +76,123 @@ async function handleSermons(request, ctx) {
   } catch (err) {
     return jsonResponse({ error: "Could not load sermons" }, 502);
   }
+}
+
+async function serveStaticAsset(request, env, pathname, contentType) {
+  const assetResponse = await env.ASSETS.fetch(new URL(pathname, request.url));
+  if (!assetResponse.ok) {
+    return new Response("Not found", { status: 404 });
+  }
+  const headers = new Headers(assetResponse.headers);
+  headers.set("Content-Type", contentType);
+  return new Response(assetResponse.body, { status: 200, headers });
+}
+
+function eventsJsonLd(data) {
+  const address = {
+    "@type": "PostalAddress",
+    streetAddress: "2980 Old Peachtree Rd NE",
+    addressLocality: "Dacula",
+    addressRegion: "GA",
+    postalCode: "30019",
+    addressCountry: "US",
+  };
+  const days = {
+    Sunday: "https://schema.org/Sunday",
+    Monday: "https://schema.org/Monday",
+    Tuesday: "https://schema.org/Tuesday",
+    Wednesday: "https://schema.org/Wednesday",
+    Thursday: "https://schema.org/Thursday",
+    Friday: "https://schema.org/Friday",
+    Saturday: "https://schema.org/Saturday",
+  };
+
+  function to24h(start) {
+    const match = String(start || "").match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    if (!match) return undefined;
+    let hour = Number(match[1]);
+    const minute = match[2];
+    const period = match[3].toUpperCase();
+    if (period === "PM" && hour !== 12) hour += 12;
+    if (period === "AM" && hour === 12) hour = 0;
+    return `${String(hour).padStart(2, "0")}:${minute}:00`;
+  }
+
+  const graph = [];
+  for (const ev of data.recurring || []) {
+    const item = {
+      "@type": "Event",
+      name: ev.title,
+      description: ev.note || ev.title,
+      eventSchedule: {
+        "@type": "Schedule",
+        repeatFrequency: "P1W",
+        byDay: days[ev.weekday] || ev.weekday,
+        startTime: to24h(ev.start),
+        scheduleTimezone: "America/New_York",
+      },
+      organizer: {
+        "@type": "Church",
+        name: "Grace Baptist Church of Dacula",
+        url: "https://gracebaptistdacula.com/",
+      },
+      url: "https://gracebaptistdacula.com/events",
+    };
+    if (ev.format === "online") {
+      item.eventAttendanceMode = "https://schema.org/OnlineEventAttendanceMode";
+      item.location = { "@type": "VirtualLocation", url: "https://gracebaptistdacula.com/events" };
+    } else {
+      item.eventAttendanceMode = "https://schema.org/OfflineEventAttendanceMode";
+      item.location = {
+        "@type": "Place",
+        name: "Grace Baptist Church of Dacula",
+        address,
+      };
+    }
+    graph.push(item);
+  }
+
+  for (const ev of data.special || []) {
+    const item = {
+      "@type": "Event",
+      name: ev.title,
+      url: "https://gracebaptistdacula.com/events",
+    };
+    if (ev.date) item.startDate = ev.date;
+    if (ev.note) item.description = ev.note;
+    graph.push(item);
+  }
+
+  return { "@context": "https://schema.org", "@graph": graph };
+}
+
+async function serveEventsPage(request, env) {
+  const pageResponse = await env.ASSETS.fetch(new URL("/events.html", request.url));
+  if (!pageResponse.ok) return pageResponse;
+
+  let html = await pageResponse.text();
+  try {
+    const dataResponse = await env.ASSETS.fetch(new URL("/assets/data/events.json", request.url));
+    if (dataResponse.ok) {
+      const jsonLd = JSON.stringify(eventsJsonLd(await dataResponse.json()));
+      const script = `<script type="application/ld+json" id="page-jsonld">${jsonLd}</script>`;
+      if (html.includes('id="page-jsonld"')) {
+        html = html.replace(/<script type="application\/ld\+json" id="page-jsonld">[\s\S]*?<\/script>/, script);
+      } else {
+        html = html.replace("</head>", `${script}\n</head>`);
+      }
+    }
+  } catch (_) {
+    // Keep the inline JSON-LD already in events.html if the data file cannot be read.
+  }
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=60",
+    },
+  });
 }
 
 async function handleEvents(request, env) {

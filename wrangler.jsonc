@@ -10,8 +10,8 @@
   "assets": {
     "directory": "grace-baptist-dacula",
     "binding": "ASSETS",
-    // Send /api/* to the Worker first. All other URLs keep the current static-site behavior.
-    "run_worker_first": ["/api/*"]
+    // Send API routes, SEO files, and the events page to the Worker first.
+    "run_worker_first": ["/api/*", "/sitemap.xml", "/robots.txt", "/events", "/events.html"]
   },
   "compatibility_flags": [
     "nodejs_compat"
