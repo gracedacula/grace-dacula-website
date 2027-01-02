@@ -3,7 +3,19 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Events | Grace Baptist Dacula</title>
+<title>Events | Grace Baptist Church of Dacula, GA</title>
+<meta name="description" content="See weekly gatherings at Grace Baptist Church of Dacula: Sunday worship at 10:30 AM and Wednesday Bible study at 7:00 PM on Zoom." />
+<link rel="canonical" href="https://gracebaptistdacula.com/events" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Grace Baptist Church of Dacula" />
+<meta property="og:title" content="Events | Grace Baptist Church of Dacula, GA" />
+<meta property="og:description" content="See weekly gatherings at Grace Baptist Church of Dacula: Sunday worship at 10:30 AM and Wednesday Bible study at 7:00 PM on Zoom." />
+<meta property="og:url" content="https://gracebaptistdacula.com/events" />
+<meta property="og:image" content="https://gracebaptistdacula.com/assets/images/church-building.webp" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Events | Grace Baptist Church of Dacula, GA" />
+<meta name="twitter:description" content="See weekly gatherings at Grace Baptist Church of Dacula: Sunday worship at 10:30 AM and Wednesday Bible study at 7:00 PM on Zoom." />
+<meta name="twitter:image" content="https://gracebaptistdacula.com/assets/images/church-building.webp" />
 <link rel="icon" type="image/x-icon" href="assets/images/favicon.ico" />
 <link rel="icon" type="image/png" href="assets/images/icon.png" />
 <link rel="apple-touch-icon" href="assets/images/icon.png" />
@@ -184,6 +196,7 @@
 /* ─── ANNOUNCEMENTS SIDEBAR ─── */
 .announcements-sidebar {
 }
+h2.announcements-sidebar-label { margin: 0; }
 .announcements-sidebar-label {
   font-family: var(--font-head);
   font-size: 11px;
@@ -290,6 +303,67 @@
   margin-bottom: 8px;
 }
 </style>
+<script type="application/ld+json" id="page-jsonld">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Event",
+      "name": "Sunday Worship",
+      "description": "Children's Worship during the service",
+      "eventSchedule": {
+        "@type": "Schedule",
+        "repeatFrequency": "P1W",
+        "byDay": "https://schema.org/Sunday",
+        "startTime": "10:30:00",
+        "scheduleTimezone": "America/New_York"
+      },
+      "organizer": {
+        "@type": "Church",
+        "name": "Grace Baptist Church of Dacula",
+        "url": "https://gracebaptistdacula.com/"
+      },
+      "url": "https://gracebaptistdacula.com/events",
+      "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+      "location": {
+        "@type": "Place",
+        "name": "Grace Baptist Church of Dacula",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "2980 Old Peachtree Rd NE",
+          "addressLocality": "Dacula",
+          "addressRegion": "GA",
+          "postalCode": "30019",
+          "addressCountry": "US"
+        }
+      }
+    },
+    {
+      "@type": "Event",
+      "name": "Wednesday Bible Study",
+      "description": "Wednesday evening Zoom Bible study",
+      "eventSchedule": {
+        "@type": "Schedule",
+        "repeatFrequency": "P1W",
+        "byDay": "https://schema.org/Wednesday",
+        "startTime": "19:00:00",
+        "scheduleTimezone": "America/New_York"
+      },
+      "organizer": {
+        "@type": "Church",
+        "name": "Grace Baptist Church of Dacula",
+        "url": "https://gracebaptistdacula.com/"
+      },
+      "url": "https://gracebaptistdacula.com/events",
+      "eventAttendanceMode": "https://schema.org/OnlineEventAttendanceMode",
+      "location": {
+        "@type": "VirtualLocation",
+        "url": "https://gracebaptistdacula.com/events"
+      }
+    }
+  ]
+}
+</script>
 </head>
 <body>
 
@@ -305,8 +379,8 @@
         </svg>
         <span class="nav-logo-text">Grace Baptist Dacula</span>
       </span>
-      <img src="assets/images/logo-white.webp" alt="Grace Baptist Dacula" class="nav-logo-white" />
-      <img src="assets/images/logo.webp" alt="Grace Baptist Dacula" class="nav-logo-real" />
+      <img width="1031" height="209" src="assets/images/logo-white.webp" alt="Grace Baptist Church of Dacula" class="nav-logo-white" />
+      <img width="1031" height="209" src="assets/images/logo.webp" alt="Grace Baptist Church of Dacula" class="nav-logo-real" />
     </a>
     <ul class="nav-links">
       <li><a href="visit.html">Plan a Visit</a></li>
@@ -359,7 +433,7 @@
 
       <!-- ── LEFT: Event cards ── -->
       <div>
-        <p class="announcements-sidebar-label">Weekly Gatherings</p>
+        <h2 class="announcements-sidebar-label">Weekly Gatherings</h2>
         <div class="event-grid" id="event-grid">
           <div class="events-status" id="events-status">
             <div class="events-status-spinner"></div>
@@ -367,7 +441,7 @@
           </div>
         </div>
 
-        <p class="announcements-sidebar-label">Special Events</p>
+        <h2 class="announcements-sidebar-label">Special Events</h2>
         <div class="event-grid" id="special-grid"></div>
         <p class="body-text" id="special-note" style="margin-bottom:28px;">Special events will be posted here</p>
 
@@ -378,11 +452,11 @@
 
       <!-- ── RIGHT: Announcements sidebar ── -->
       <aside class="announcements-sidebar reveal">
-        <p class="announcements-sidebar-label">Announcements</p>
+        <h2 class="announcements-sidebar-label">Announcements</h2>
 
         <!-- Announcement: Ladies Bible Study -->
         <div class="announcement-card">
-          <img src="assets/images/ladies_bible_study_cover.png" alt="Ladies Bible Study" class="announcement-card-img">
+          <img loading="lazy" width="3000" height="3000" src="assets/images/ladies_bible_study_cover.png" alt="Ladies Bible Study at Grace Baptist Church of Dacula" class="announcement-card-img">
           <div class="announcement-card-body">
             <p class="announcement-card-tag">Women's Ministry</p>
             <p class="announcement-card-title">Ladies Bible Study</p>
@@ -404,7 +478,7 @@
     <div class="footer-top">
       <div class="footer-brand">
         <div class="footer-logo">
-          <img src="assets/images/logo-white.webp" alt="Grace Baptist Dacula" style="height:36px;width:auto;display:block;" />
+          <img loading="lazy" width="1031" height="209" src="assets/images/logo-white.webp" alt="Grace Baptist Church of Dacula" style="height:36px;width:auto;display:block;" />
         </div>
         <p class="body-text" style="color:rgba(255,255,255,0.4);font-size:15px">We are a gospel-centered church on mission to make Jesus known.</p>
         <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px;">
